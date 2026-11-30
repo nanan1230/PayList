@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>월급 관리</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--sub:#6b7280;--line:#e5e7eb;--pri:#3b6ef5;--dng:#e5484d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111317;--card:#1b1e24;--tx:#eceef2;--sub:#98a0ad;--line:#2b3038;--pri:#6c93ff;--dng:#ff6b70}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;display:flex;justify-content:center}
+#app{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column;position:relative}
+header{padding:10px 12px 4px;display:flex;align-items:center;justify-content:space-between}
+#mt{text-align:center;cursor:pointer}
+header h1{margin:0;font-size:22px}
+#per{font-size:11px;color:var(--sub)}
+.nv{border:0;background:none;color:var(--tx);font-size:30px;width:44px;height:40px;cursor:pointer;line-height:1}
+.row{display:flex;justify-content:space-between;padding:0 16px 8px;gap:8px;align-items:center}
+.ib{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+main{flex:1;overflow-y:auto;padding:0 12px 170px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.sal{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center;font-size:12px;color:var(--sub)}
+.sal b{display:block;font-size:14px;color:var(--tx);margin-top:2px}
+.neg{color:var(--dng)!important}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dow{text-align:center;font-size:11px;color:var(--sub);padding:2px 0}
+.cell{min-height:62px;border-radius:8px;background:var(--card);padding:2px;overflow:hidden;cursor:pointer;font-size:10px}
+.cell.out{opacity:.3}.cell.today{outline:2px solid var(--pri)}
+.cell .n{font-size:11px;color:var(--sub);padding-left:2px}
+.chip{border-radius:4px;color:#fff;padding:0 3px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.5px;line-height:14px}
+.chip.d{opacity:.45;text-decoration:line-through}
+.dh{font-size:12px;color:var(--sub);margin:10px 4px 4px}
+.it{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:6px;cursor:pointer}
+.it .bar{width:5px;align-self:stretch;border-radius:3px}
+.it .m{flex:1;min-width:0}.it .m div:first-child{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .m small{color:var(--sub)}
+.it.d .m,.it.d .a{opacity:.45;text-decoration:line-through}
+.ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;background:none;color:#fff;cursor:pointer;padding:0}
+.ck.on{background:var(--pri);border-color:var(--pri)}
+.empty{text-align:center;color:var(--sub);padding:30px 0}
+footer{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--sub)}
+footer .r{display:flex;justify-content:space-between;padding:2px 0}
+footer .c{text-align:center}
+footer b{color:var(--tx);font-size:14px}
+footer .big b{font-size:18px;color:var(--pri)}
+#fab,#bk-s{position:absolute;right:16px;bottom:150px;width:52px;height:52px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}
+#ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;align-items:flex-end;justify-content:center}
+#ov.on{display:flex}
+#sh{background:var(--card);width:100%;max-width:480px;max-height:90%;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#sh h2{margin:0 0 12px;font-size:17px}
+label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-size:16px}
+input[type=color]{height:42px;padding:2px}
+input[type=checkbox]{width:auto}
+.seg{display:flex;gap:6px}.seg button{flex:1}
+.btn{padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-size:15px;cursor:pointer}
+.btn.p,.btn.s{background:var(--pri);color:#fff;border-color:var(--pri)}
+.btn.x{color:var(--dng);border-color:var(--dng)}
+.acts{display:flex;gap:8px;margin-top:16px}.acts .btn{flex:1}
+.sw{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.sw i{width:26px;height:26px;border-radius:50%;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex!important;gap:8px;align-items:center;color:var(--tx)!important;font-size:15px!important}
+#cf{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:70;align-items:center;justify-content:center;padding:20px}#cf.on{display:flex}#cf .bx{background:var(--card);border-radius:16px;padding:20px;max-width:360px;width:100%}#cf p{margin:0;line-height:1.5;font-size:15px}
+#shelf{position:fixed;inset:0;z-index:10;transform:translateY(-100%);transition:transform .35s;background:linear-gradient(#5a3b22,#3d2815);display:flex;justify-content:center;touch-action:none;overflow:hidden}#shelf.on{transform:none}
+.sw2{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(10px + env(safe-area-inset-bottom,0px));color:#f3e3c8}
+.st{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px}.st h1{margin:0;font-size:22px}.st .nv{color:#f3e3c8}
+.tiers{flex:1;display:flex;flex-direction:column;background:#2b1b0e;border:10px solid #7a5230;border-radius:6px;min-height:0}
+.tier{flex:1;display:flex;align-items:flex-end;justify-content:center;border-bottom:10px solid #8a5d36;box-shadow:inset 0 -10px 14px rgba(0,0,0,.4);min-height:0;padding:0 6px}
+.slot{width:50%;height:100%;display:flex;justify-content:center;align-items:flex-end}
+.book{height:80%;aspect-ratio:3/4;max-width:92%;padding:0;border:0;background:none;display:flex;cursor:pointer;box-shadow:3px 3px 8px rgba(0,0,0,.5);border-radius:3px}
+.sp{width:20px;background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(0,0,0,.05)),var(--c);color:#fff;writing-mode:vertical-rl;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border-radius:3px 0 0 3px}
+.cv{flex:1;background:var(--c);filter:brightness(1.2);color:#fff;font-size:13px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:0 3px 3px 0;border:1px solid rgba(255,255,255,.18);border-left:0}.cv b{font-size:18px}
+#bk{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);justify-content:center}#bk.on{display:flex}
+.bkw{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column;position:relative;padding-top:env(safe-area-inset-top,0px)}
+.bkh{display:flex;align-items:center;justify-content:space-between;padding:0 12px 6px}.bkh h1{margin:0;font-size:22px}
+.bkb{flex:1;overflow-y:auto;padding:0 12px 90px}
+#bk-s{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.it.ro{cursor:default}
+
+/* 로그인 화면 & 동기화 상태 */
+#auth-gate{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
+#auth-gate.on{display:flex}
+.auth-box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.auth-box h2{margin:0 0 6px;font-size:20px}
+.auth-box p{margin:0 0 14px;font-size:13px;color:var(--sub);line-height:1.45}
+.auth-err{color:var(--dng);font-size:13px;margin-top:10px;min-height:18px}
+.sync-badge{font-size:11px;color:var(--sub);text-align:center;padding-bottom:4px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="nv" id="prev" aria-label="이전 달">‹</button>
+    <div id="mt"><h1 id="month"></h1><div id="per"></div></div>
+    <button class="nv" id="next" aria-label="다음 달">›</button>
+  </header>
+  <div class="sync-badge" id="sync-status">로컬 모드</div>
+  <div class="row">
+    <button class="ib" id="gear" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+    <button class="btn" id="open-sh" style="padding:6px 14px;font-size:13px">▾ 책장</button>
+    <button class="ib" id="tog" aria-label="탭 전환"></button>
+  </div>
+  <main id="main"></main>
+  <button id="fab" aria-label="추가">+</button>
+  <footer id="sum"></footer>
+</div>
+
+<div id="auth-gate">
+  <div class="auth-box">
+    <h2>계정 로그인</h2>
+    <p>같은 아이디로 다른 기기에서 접속하면 입력한 급여·비용 내역이 함께 보입니다.</p>
+    <div class="seg" style="margin-bottom:8px">
+      <button class="btn p" id="mode-login" type="button">로그인</button>
+      <button class="btn" id="mode-signup" type="button">아이디 만들기</button>
+    </div>
+    <label for="au-id">아이디 (영문·숫자·밑줄)</label>
+    <input id="au-id" autocomplete="username" placeholder="예: my_id01">
+    <label for="au-pw">비밀번호 (6자 이상)</label>
+    <input id="au-pw" type="password" autocomplete="current-password" placeholder="비밀번호 입력">
+    <div class="acts">
+      <button class="btn s" id="au-submit" type="button">로그인</button>
+    </div>
+    <div class="auth-err" id="au-err"></div>
+  </div>
+</div>
+
+<div id="ov"><div id="sh"></div></div>
+<div id="cf"></div>
+<div id="shelf"><div class="sw2"><div class="st"><button class="nv" id="sh-prev">‹</button><h1 id="sh-t"></h1><button class="nv" id="sh-next">›</button></div><div class="tiers" id="tiers"></div><button class="btn" id="sh-up" style="margin-top:10px;background:#7a5230;color:#f3e3c8;border:0">▴ 달력으로 (위로 스와이프)</button></div></div>
+<div id="bk"></div>
+
+<script>
+// [1] 여기에 본인의 Supabase 프로젝트 URL과 anon/publishable 키를 입력하세요.
+const SUPABASE_URL = 'https://YOUR-PROJECT-ID.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY';
+const AUTH_DOMAIN = 'planner.local';
+
+const KEY = 'salary-planner-v2';
+const COLORS = ['#3b6ef5','#e5484d','#f5a623','#2eb67d','#8e5cf7','#e8589b','#0ea5b7','#6b7280'];
+const CATS = ['주거','식비','교통','통신','구독','보험','대출','경조사','쇼핑','여행','의료','기타'];
+const ICON = {
+  cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  list:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h0M3 12h0M3 18h0"/></svg>'
+};
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+const fmtD = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse = s => { const [a,b,c] = s.split('-').map(Number); return new Date(a,b-1,c); };
+const ymOf = s => s.slice(0,7);
+const shiftYm = (v,n) => { const [y,m] = v.split('-').map(Number); return ymOf(fmtD(new Date(y,m-1+n,1))); };
+const won = n => Math.round(n).toLocaleString('ko-KR')+'원';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const hasCloudConfig = () =>
+  SUPABASE_URL.startsWith('https://') &&
+  !SUPABASE_URL.includes('YOUR-PROJECT-ID') &&
+  SUPABASE_ANON_KEY &&
+  !SUPABASE_ANON_KEY.includes('YOUR-ANON-KEY');
+
+const sb = hasCloudConfig() ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+let currentUser = null;
+let authMode = 'login';
+
+function normalizeState(raw){
+  const base = raw && typeof raw === 'object' ? raw : {};
+  return {
+    payday: Number(base.payday) >= 1 && Number(base.payday) <= 31 ? Math.floor(Number(base.payday)) : 1,
+    salaries: base.salaries && typeof base.salaries === 'object' ? base.salaries : {},
+    items: Array.isArray(base.items) ? base.items : [],
+    tab: base.tab === 'list' ? 'list' : 'cal'
+  };
+}
+
+function loadLocal(){
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if(!s){
+    try {
+      const o = JSON.parse(localStorage.getItem('salary-planner-v1'));
+      if(o && o.start){
+        s = {
+          payday: parse(o.start).getDate(),
+          salaries: {[ymOf(o.start)]: o.salary || 0},
+          items: (o.items || []).map(i => ({...i, repeat: false})),
+          tab: o.tab || 'cal'
+        };
+      }
+    } catch(e) {}
+  }
+  return normalizeState(s);
+}
+
+let S = loadLocal();
+
+function saveLocal(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+}
+
+function setSyncStatus(txt){
+  const el = $('sync-status');
+  if(el) el.textContent = txt;
+}
+
+async function pushCloud(){
+  saveLocal();
+  if(!sb || !currentUser) return;
+  setSyncStatus('저장 중...');
+  const { error } = await sb
+    .from('planner_states')
+    .upsert({
+      user_id: currentUser.id,
+      state: S,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
+  if(error){
+    setSyncStatus('동기화 오류(로컬 보관됨)');
+  } else {
+    const idLabel = (currentUser.email || '').replace('@'+AUTH_DOMAIN, '');
+    setSyncStatus('계정 동기화됨 · ' + idLabel);
+  }
+}
+
+async function pullCloud(migrateIfEmpty = false){
+  if(!sb || !currentUser) return;
+  setSyncStatus('불러오는 중...');
+  const { data, error } = await sb
+    .from('planner_states')
+    .select('state')
+    .eq('user_id', currentUser.id)
+    .maybeSingle();
+
+  if(error){
+    setSyncStatus('불러오기 실패');
+    return;
+  }
+
+  const localSnapshot = loadLocal();
+  const hasLocalData = (localSnapshot.items && localSnapshot.items.length > 0) || Object.keys(localSnapshot.salaries || {}).length > 0;
+
+  if(data && data.state && Object.keys(data.state).length > 0){
+    S = normalizeState(data.state);
+    saveLocal();
+  } else if(migrateIfEmpty && hasLocalData){
+    S = normalizeState(localSnapshot);
+    await pushCloud();
+  } else {
+    S = normalizeState(localSnapshot);
+  }
+
+  const idLabel = (currentUser.email || '').replace('@'+AUTH_DOMAIN, '');
+  setSyncStatus('계정 동기화됨 · ' + idLabel);
+  render();
+}
+
+function save(){
+  pushCloud();
+}
+
+function period(v){
+  const [y,m] = v.split('-').map(Number);
+  const c = (yy,mm) => new Date(yy, mm-1, Math.min(S.payday, new Date(yy, mm, 0).getDate()));
+  const nx = new Date(y, m, 1), ne = c(nx.getFullYear(), nx.getMonth()+1);
+  ne.setDate(ne.getDate()-1);
+  return [c(y,m), ne];
+}
+
+let V = (()=>{ const t = new Date(), cur = ymOf(fmtD(t)); return t < period(cur)[0] ? shiftYm(cur,-1) : cur; })();
+
+function salaryFor(v){
+  if(v in S.salaries) return S.salaries[v];
+  const ks = Object.keys(S.salaries).filter(k => k < v).sort();
+  return ks.length ? S.salaries[ks[ks.length-1]] : 0;
+}
+
+function occs(v=V){
+  const [ps,pe] = period(v), a = fmtD(ps), b = fmtD(pe), out = [];
+  for(const it of S.items){
+    if(!it.repeat){ if(it.date >= a && it.date <= b) out.push({...it}); continue; }
+    const sd = parse(it.date).getDate();
+    for(const mk of new Set([ymOf(a), ymOf(b)])){
+      const [y,m] = mk.split('-').map(Number);
+      const k = fmtD(new Date(y, m-1, Math.min(sd, new Date(y, m, 0).getDate())));
+      if(k >= it.date && k >= a && k <= b && (!it.until || mk <= it.until) && !(it.skip || []).includes(mk)){
+        out.push({...it, date:k, occYm:mk, done:!!(it.doneMap || {})[mk]});
+      }
+    }
+  }
+  return out;
+}
+
+const sumOf = a => a.reduce((x,i) => x + i.amount, 0);
+
+function render(){
+  const [ps,pe] = period(V), [y,m] = V.split('-');
+  $('month').textContent = y+'년 '+Number(m)+'월';
+  $('per').textContent = (ps.getMonth()+1)+'/'+ps.getDate()+' ~ '+(pe.getMonth()+1)+'/'+pe.getDate();
+  $('tog').innerHTML = S.tab === 'cal' ? ICON.list : ICON.cal;
+  const os = occs();
+  $('main').innerHTML = salaryCard(os) + (S.tab === 'cal' ? calHTML(os,ps,pe) : listHTML(os));
+  sumHTML(os);
+}
+
+function salaryCard(os, v=V){
+  const sal = salaryFor(v), r1 = sal - sumOf(os.filter(i => i.done)), r2 = sal - sumOf(os);
+  return `<div class="card sal"><div>이번달 급여<b>${won(sal)}</b></div><div>현재 잔액<b class="${r1<0?'neg':''}">${won(r1)}</b></div><div>전부 출금 시 잔액<b class="${r2<0?'neg':''}">${won(r2)}</b></div></div>`;
+}
+
+function sumHTML(os){
+  const f = os.filter(i => i.type === 'fixed'), e = os.filter(i => i.type === 'event');
+  const fl = sumOf(f.filter(i => !i.done)), el = sumOf(e.filter(i => !i.done));
+  $('sum').innerHTML = `<div class="c">총 예상 출금 비용 <b>${won(sumOf(os))}</b></div>
+  <div class="r"><span>고정 비용 <b>${won(sumOf(f))}</b></span><span>미출금 고정 <b>${won(fl)}</b></span></div>
+  <div class="r"><span>이벤트 비용 <b>${won(sumOf(e))}</b></span><span>미출금 이벤트 <b>${won(el)}</b></span></div>
+  <div class="c big">미출금 합계 <b>${won(fl+el)}</b></div>`;
+}
+
+function calHTML(os, s, e){
+  const from = new Date(s); from.setDate(s.getDate() - s.getDay());
+  const to = new Date(e); to.setDate(e.getDate() + (6 - e.getDay()));
+  const today = fmtD(new Date()), ks = fmtD(s);
+  let h = '<div class="cal">' + '일월화수목금토'.split('').map(d => `<div class="dow">${d}</div>`).join('');
+  for(let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)){
+    const k = fmtD(d), out = d < s || d > e, its = os.filter(i => i.date === k);
+    h += `<div class="cell${out?' out':''}${k===today?' today':''}" data-d="${k}"><div class="n">${d.getDate()===1||k===ks?(d.getMonth()+1)+'/':''}${d.getDate()}</div>` +
+      its.slice(0,2).map(i => `<div class="chip${i.done?' d':''}" style="background:${i.color}">${esc(i.name)}</div>`).join('') +
+      (its.length > 2 ? `<div class="n">+${its.length-2}</div>` : '') + '</div>';
+  }
+  return h + '</div>';
+}
+
+function row(i, ro){
+  const ym = i.occYm || '';
+  return `<div class="it${i.done?' d':''}" data-id="${i.id}" data-ym="${ym}"><div class="bar" style="background:${i.color}"></div>
+  <div class="m"><div>${esc(i.name)}</div><small>${ro?i.date.slice(5)+' · ':''}${i.type==='fixed'?'고정':'이벤트'} · ${esc(i.category||'-')}${i.repeat?' · 매월 반복':''}</small></div>
+  <div class="a"><b>${won(i.amount)}</b></div>
+  ${ro?(i.done?'<small>출금 완료</small>':''):`<button class="ck${i.done?' on':''}" data-ck="${i.id}" data-ym="${ym}" aria-label="출금 완료">${i.done?'✓':''}</button>`}</div>`;
+}
+
+function listHTML(os){
+  if(!os.length) return '<div class="empty">이 달에 입력된 비용이 없습니다<br>+ 버튼으로 추가하세요</div>';
+  const its = [...os].sort((a,b) => a.date.localeCompare(b.date));
+  let h = '', last = '';
+  for(const i of its){
+    if(i.date !== last){ const d = parse(i.date); h += `<div class="dh">${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})</div>`; last = i.date; }
+    h += row(i);
+  }
+  return h + '<button class="btn x" id="clr" style="width:100%;margin-top:16px">이번 달 비용 전체 삭제</button>';
+}
+
+function toggle(id, ym){
+  const it = S.items.find(x => x.id === id);
+  if(!it) return;
+  if(it.repeat){ it.doneMap = it.doneMap || {}; it.doneMap[ym] = !it.doneMap[ym]; }
+  else it.done = !it.done;
+  save();
+}
+
+async function clearMonth(){
+  if(!await ask(V.replace('-','년 ')+'월에 입력한 비용을 모두 삭제할까요?\n매월 반복 비용은 이번 달부터 반복이 중단됩니다(지난 달 기록은 유지).\n삭제 후에는 되돌릴 수 없습니다.','전체 삭제')) return;
+  const rm = new Set();
+  for(const o of occs()){
+    const it = S.items.find(x => x.id === o.id);
+    if(!it) continue;
+    if(!it.repeat || ymOf(it.date) === o.occYm) rm.add(it.id);
+    else it.until = shiftYm(o.occYm, -1);
+  }
+  S.items = S.items.filter(x => !rm.has(x.id));
+  save(); render();
+}
+
+function open(html){ $('sh').innerHTML = html; $('ov').classList.add('on'); }
+function close(){ $('ov').classList.remove('on'); }
+
+function ask3(msg, a, b){
+  return new Promise(res => {
+    const c = $('cf');
+    c.innerHTML = `<div class="bx"><p>${esc(msg).replace(/\n/g,'<br>')}</p><div class="acts" style="flex-direction:column"><button class="btn x" data-r="b">${b}</button><button class="btn" data-r="a">${a}</button></div></div>`;
+    c.classList.add('on');
+    c.onclick = e => {
+      const r = e.target.dataset.r;
+      if(r === undefined){ if(e.target === c){ c.classList.remove('on'); res(null); } return; }
+      c.classList.remove('on'); res(r);
+    };
+  });
+}
+
+function ask(msg, ok){
+  return new Promise(res => {
+    const c = $('cf');
+    c.innerHTML = `<div class="bx"><p>${esc(msg).replace(/\n/g,'<br>')}</p><div class="acts">${ok?'<button class="btn" data-r="0">취소</button>':''}<button class="btn ${ok?'x':'s'}" data-r="1">${ok||'확인'}</button></div></div>`;
+    c.classList.add('on');
+    c.onclick = e => { const r = e.target.dataset.r; if(r === undefined) return; c.classList.remove('on'); res(r === '1'); };
+  });
+}
+
+function form(id, date, ym){
+  const [ps,pe] = period(V), t = fmtD(new Date());
+  const defDate = date || (t >= fmtD(ps) && t <= fmtD(pe) ? t : fmtD(ps));
+  const i = id ? S.items.find(x => x.id === id) : {type:'fixed',name:'',category:'',amount:'',date:defDate,done:false,repeat:false,color:COLORS[0]};
+  const done = id && i.repeat ? !!(i.doneMap || {})[ym] : i.done;
+  open(`<h2>${id?'비용 수정':'비용 추가'}</h2>
+  <div class="seg"><button class="btn${i.type==='fixed'?' p':''}" data-t="fixed">고정 비용</button><button class="btn${i.type==='event'?' p':''}" data-t="event">이벤트 비용</button></div>
+  <label>이름</label><input id="f-name" value="${esc(i.name)}" placeholder="예: 월세">
+  <div class="two"><div><label>카테고리</label><input id="f-cat" list="cats" value="${esc(i.category)}"><datalist id="cats">${CATS.map(c=>`<option value="${c}">`).join('')}</datalist></div>
+  <div><label>금액(원)</label><input id="f-amt" type="number" inputmode="numeric" value="${i.amount}"></div></div>
+  <label>예상 출금 날짜 (반복 시 첫 출금일)</label><input id="f-date" type="date" value="${i.date}">
+  <label class="chk"><input id="f-rep" type="checkbox" ${i.repeat?'checked':''}> 매월 같은 날짜에 반복</label>
+  <label>색상</label><input id="f-color" type="color" value="${i.color}"><div class="sw">${COLORS.map(c=>`<i data-c="${c}" style="background:${c}"></i>`).join('')}</div>
+  <label class="chk"><input id="f-done" type="checkbox" ${done?'checked':''}> 출금 완료${id&&i.repeat?' (이번 달)':''}</label>
+  <div class="acts">${id?'<button class="btn x" id="f-del">삭제</button>':''}<button class="btn" id="f-cancel">취소</button><button class="btn s" id="f-save">저장</button></div>`);
+
+  let type = i.type;
+  const delIt = async () => {
+    if(!i.repeat){ if(!await ask('이 항목을 삭제할까요?','삭제')) return; S.items = S.items.filter(x => x.id !== id); }
+    else {
+      const r = await ask3('이 항목은 매월 반복됩니다.\n어떻게 삭제할까요?','이번 달만 삭제','모든 달에서 삭제');
+      if(!r) return;
+      if(r === 'b') S.items = S.items.filter(x => x.id !== id);
+      else i.skip = [...(i.skip || []), ym];
+    }
+    save(); close(); render();
+  };
+
+  $('sh').onclick = ev => {
+    const tg = ev.target;
+    if(tg.dataset.t){ type = tg.dataset.t; document.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('p', b.dataset.t === type)); }
+    if(tg.dataset.c) $('f-color').value = tg.dataset.c;
+    if(tg.id === 'f-cancel') close();
+    if(tg.id === 'f-del') delIt();
+    if(tg.id === 'f-save'){
+      const name = $('f-name').value.trim(), amt = $('f-amt').value, date = $('f-date').value;
+      if(!name || amt === '' || Number(amt) < 0 || !date){ ask('이름, 금액, 날짜를 입력해 주세요'); return; }
+      const rep = $('f-rep').checked, dn = $('f-done').checked;
+      const o = {id:id||String(Date.now()), type, name, category:$('f-cat').value.trim(), amount:Number(amt), date, color:$('f-color').value, repeat:rep, done:false};
+      if(id && i.until) o.until = i.until;
+      if(id && i.skip) o.skip = i.skip;
+      if(rep){ o.doneMap = id && i.doneMap ? {...i.doneMap} : {}; o.doneMap[ym || ymOf(date)] = dn; }
+      else o.done = dn;
+      if(id) S.items = S.items.map(x => x.id === id ? o : x);
+      else S.items.push(o);
+      save(); close(); render();
+    }
+  };
+}
+
+function settings(){
+  const idLabel = currentUser ? (currentUser.email || '').replace('@'+AUTH_DOMAIN, '') : '';
+  open(`<h2>설정</h2>
+  ${currentUser ? `<div style="font-size:13px;color:var(--sub);margin-bottom:8px">로그인 계정: <b>${esc(idLabel)}</b></div>` : ''}
+  <label>급여일 (매월 며칠부터 한 달로 볼지)</label><input id="s-pd" type="number" min="1" max="31" value="${S.payday}">
+  <label>${V.replace('-','년 ')}월 급여(원)</label><input id="s-sal" type="number" inputmode="numeric" value="${salaryFor(V)||''}">
+  <div class="acts"><button class="btn" id="s-cancel">취소</button><button class="btn s" id="s-save">저장</button></div>
+  ${currentUser ? `<button class="btn x" id="s-logout" style="width:100%;margin-top:10px">로그아웃</button>` : ''}`);
+
+  $('sh').onclick = async ev => {
+    if(ev.target.id === 's-cancel') close();
+    if(ev.target.id === 's-save'){
+      const pd = Number($('s-pd').value);
+      if(!(pd >= 1 && pd <= 31)){ ask('급여일은 1~31 사이로 입력해 주세요'); return; }
+      S.payday = Math.floor(pd);
+      S.salaries[V] = Number($('s-sal').value) || 0;
+      save(); close(); render();
+    }
+    if(ev.target.id === 's-logout' && sb){
+      close();
+      await sb.auth.signOut();
+    }
+  };
+}
+
+function dayView(k){
+  const its = occs().filter(i => i.date === k), d = parse(k);
+  open(`<h2>${d.getMonth()+1}월 ${d.getDate()}일</h2>${its.map(row).join('')||'<div class="empty">내역이 없습니다</div>'}
+  <div class="acts"><button class="btn" id="d-close">닫기</button><button class="btn s" id="d-add">이 날짜에 추가</button></div>`);
+  $('sh').onclick = ev => {
+    const t = ev.target, ck = t.closest('[data-ck]');
+    if(ck){ toggle(ck.dataset.ck, ck.dataset.ym); render(); dayView(k); return; }
+    const it = t.closest('.it'); if(it){ form(it.dataset.id, null, it.dataset.ym); return; }
+    if(t.id === 'd-close') close();
+    if(t.id === 'd-add') form(null, k);
+  };
+}
+
+$('ov').onclick = e => { if(e.target.id === 'ov') close(); };
+$('gear').onclick = settings;
+$('fab').onclick = () => form();
+$('tog').onclick = () => { S.tab = S.tab === 'cal' ? 'list' : 'cal'; save(); render(); };
+$('prev').onclick = () => { V = shiftYm(V,-1); render(); };
+$('next').onclick = () => { V = shiftYm(V,1); render(); };
+$('mt').onclick = () => { const t = new Date(), c = ymOf(fmtD(t)); V = t < period(c)[0] ? shiftYm(c,-1) : c; render(); };
+$('main').onclick = e => {
+  if(e.target.id === 'clr'){ clearMonth(); return; }
+  const ck = e.target.closest('[data-ck]');
+  if(ck){ toggle(ck.dataset.ck, ck.dataset.ym); render(); return; }
+  const it = e.target.closest('.it'); if(it){ form(it.dataset.id, null, it.dataset.ym); return; }
+  const c = e.target.closest('.cell'); if(c) dayView(c.dataset.d);
+};
+
+const BC = ['#8c3b3b','#2f5d8c','#3d7a52','#7a5a2f','#5b3f8c','#a0522d','#2f7a7a','#7a2f5d','#556b2f','#6b4a8c'];
+const SRCH = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
+const pkey = d => { const a = period(ymOf(d))[0]; return d >= fmtD(a) ? ymOf(d) : shiftYm(ymOf(d),-1); };
+const nowKey = () => pkey(fmtD(new Date()));
+
+function bookYears(){
+  const ys = new Set(), ck = +nowKey().slice(0,4);
+  for(const it of S.items){
+    const y = +pkey(it.date).slice(0,4); ys.add(y);
+    if(it.repeat){
+      const e = Math.min(it.until ? +it.until.slice(0,4) : ck, ck);
+      for(let k = y; k <= e; k++) ys.add(k);
+    }
+  }
+  return ys;
+}
+
+let D = 0;
+function decRange(){ const ys = [...bookYears(), +nowKey().slice(0,4)]; return [Math.floor(Math.min(...ys)/10)*10, Math.floor(Math.max(...ys)/10)*10]; }
+function renderShelf(){
+  const ys = bookYears(), [lo,hi] = decRange(); D = Math.max(lo, Math.min(hi, D));
+  $('sh-t').textContent = D+'~'+(D+9);
+  $('sh-prev').style.visibility = D > lo ? 'visible' : 'hidden';
+  $('sh-next').style.visibility = D < hi ? 'visible' : 'hidden';
+  $('tiers').innerHTML = [[0,1],[2,3],[4,5],[6,7],[8,9]].map(t => '<div class="tier">' + t.map(k => {
+    const y = D+k;
+    return '<div class="slot">' + (ys.has(y) ? `<button class="book" data-y="${y}" style="--c:${BC[k]}" aria-label="${y}년"><span class="sp">${y}년</span><span class="cv"><b>${y}</b>년</span></button>` : '') + '</div>';
+  }).join('') + '</div>').join('');
+}
+function openShelf(){ if(!D) D = Math.floor(+nowKey().slice(0,4)/10)*10; renderShelf(); $('shelf').classList.add('on'); }
+function closeShelf(){ $('shelf').classList.remove('on'); }
+function shelfNav(n){ D += 10*n; renderShelf(); }
+
+let BK = null;
+const bkKey = () => BK.y+'-'+pad(BK.m);
+function openBook(y){
+  let m = 1; for(let k = 1; k <= 12; k++){ if(occs(y+'-'+pad(k)).length){ m = k; break; } }
+  BK = {y, m, search:false}; renderBook(); $('bk').classList.add('on');
+}
+function closeBook(){ $('bk').classList.remove('on'); $('bk').innerHTML = ''; BK = null; }
+const SEARCHHTML = '<div class="two"><div><label>기간 시작</label><input type="date" id="q-from"></div><div><label>기간 끝</label><input type="date" id="q-to"></div></div><div class="two"><div><label>최소 가격(원)</label><input type="number" inputmode="numeric" id="q-min"></div><div><label>최대 가격(원)</label><input type="number" inputmode="numeric" id="q-max"></div></div><label>이름</label><input id="q-name" placeholder="이름으로 검색"><div id="bk-res" style="margin-top:12px"></div>';
+
+function renderBook(){
+  const s = BK.search, key = bkKey(), [ps,pe] = period(key), os = occs(key);
+  const nav = (id, hide, ch) => `<button class="nv" id="${id}"${hide?' style="visibility:hidden"':''}>${ch}</button>`;
+  $('bk').innerHTML = `<div class="bkw"><div class="row" style="justify-content:flex-end;padding-top:10px"><button class="ib" id="bk-x" aria-label="닫기">✕</button></div>
+  <div class="bkh">${nav('bk-prev',s||BK.m<=1,'‹')}<div style="text-align:center"><h1>${s?BK.y+'년 검색':BK.y+'년 '+BK.m+'월'}</h1>${s?'':`<div style="font-size:11px;color:var(--sub)">${ps.getMonth()+1}/${ps.getDate()} ~ ${pe.getMonth()+1}/${pe.getDate()}</div>`}</div>${nav('bk-next',s||BK.m>=12,'›')}</div>
+  <div class="bkb">${s?SEARCHHTML:salaryCard(os,key)+calHTML(os,ps,pe)}</div>
+  <button id="bk-s" aria-label="${s?'달력':'검색'}">${s?ICON.cal:SRCH}</button></div>`;
+  if(s) doSearch();
+}
+
+function doSearch(){
+  const v = id => $(id).value, n = v('q-name').trim().toLowerCase(), f = v('q-from'), t = v('q-to'), mn = v('q-min'), mx = v('q-max');
+  let rs = []; for(let k = 1; k <= 12; k++) rs.push(...occs(BK.y+'-'+pad(k)));
+  rs = rs.filter(i => (!n||i.name.toLowerCase().includes(n)) && (!f||i.date>=f) && (!t||i.date<=t) && (mn===''||i.amount>=+mn) && (mx===''||i.amount<=+mx)).sort((a,b) => a.date.localeCompare(b.date));
+  $('bk-res').innerHTML = `<div class="dh">${rs.length}건 · 합계 ${won(sumOf(rs))}</div>` + (rs.map(i => row(i,true)).join('') || '<div class="empty">검색 결과가 없습니다</div>');
+}
+
+function dayRO(k){
+  const its = occs(bkKey()).filter(i => i.date === k), d = parse(k);
+  open(`<h2>${d.getMonth()+1}월 ${d.getDate()}일 (보기 전용)</h2>${its.map(i => row(i,true)).join('') || '<div class="empty">내역이 없습니다</div>'}<div class="acts"><button class="btn" id="d-close">닫기</button></div>`);
+  $('sh').onclick = ev => { if(ev.target.id === 'd-close') close(); };
+}
+
+$('bk').addEventListener('input', e => { if(e.target.id && e.target.id.startsWith('q-')) doSearch(); });
+$('bk').onclick = e => {
+  const t = e.target, b = t.closest('button'), id = b ? b.id : '';
+  if(id === 'bk-x'){ closeBook(); return; }
+  if(id === 'bk-prev' && BK.m > 1){ BK.m--; renderBook(); return; }
+  if(id === 'bk-next' && BK.m < 12){ BK.m++; renderBook(); return; }
+  if(id === 'bk-s'){ BK.search = !BK.search; renderBook(); return; }
+  const c = t.closest('.cell'); if(c && !BK.search) dayRO(c.dataset.d);
+};
+
+$('tiers').onclick = e => { const b = e.target.closest('.book'); if(b) openBook(+b.dataset.y); };
+$('sh-prev').onclick = () => shelfNav(-1);
+$('sh-next').onclick = () => shelfNav(1);
+$('sh-up').onclick = closeShelf;
+$('open-sh').onclick = openShelf;
+
+let sx = 0, sy = 0;
+$('shelf').addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+$('shelf').addEventListener('pointerup', e => {
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) shelfNav(dx < 0 ? 1 : -1);
+  else if(dy < -60 && Math.abs(dy) > Math.abs(dx)) closeShelf();
+});
+$('shelf').addEventListener('wheel', e => { if(e.deltaY > 60) closeShelf(); }, {passive:true});
+
+let ty = 0;
+$('main').addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, {passive:true});
+$('main').addEventListener('touchend', e => { if($('main').scrollTop === 0 && e.changedTouches[0].clientY - ty > 80) openShelf(); }, {passive:true});
+$('main').addEventListener('wheel', e => { if($('main').scrollTop === 0 && e.deltaY < -60) openShelf(); }, {passive:true});
+
+// [2] 아이디 + 비밀번호 로그인 및 자동 로그인 처리
+function setAuthMode(mode){
+  authMode = mode;
+  $('mode-login').classList.toggle('p', mode === 'login');
+  $('mode-signup').classList.toggle('p', mode === 'signup');
+  $('au-submit').textContent = mode === 'login' ? '로그인' : '계정 만들고 시작';
+  $('au-err').textContent = '';
+}
+
+function toInternalEmail(rawId){
+  const clean = rawId.trim().toLowerCase();
+  if(!/^[a-z0-9._-]{2,30}$/.test(clean)){
+    throw new Error('아이디는 영문 소문자, 숫자, ., _, - 조합으로 2~30자만 입력해 주세요.');
+  }
+  return clean + '@' + AUTH_DOMAIN;
+}
+
+$('mode-login').onclick = () => setAuthMode('login');
+$('mode-signup').onclick = () => setAuthMode('signup');
+$('au-submit').onclick = async () => {
+  $('au-err').textContent = '';
+  try {
+    const email = toInternalEmail($('au-id').value);
+    const password = $('au-pw').value;
+    if(!password || password.length < 6){
+      throw new Error('비밀번호는 6자 이상 입력해 주세요.');
+    }
+    $('au-submit').disabled = true;
+    const res = authMode === 'login'
+      ? await sb.auth.signInWithPassword({ email, password })
+      : await sb.auth.signUp({ email, password });
+    $('au-submit').disabled = false;
+    if(res.error) throw res.error;
+    currentUser = res.data.user;
+    $('auth-gate').classList.remove('on');
+    await pullCloud(true);
+  } catch(err){
+    $('au-submit').disabled = false;
+    $('au-err').textContent = err.message || '로그인 중 오류가 발생했습니다.';
+  }
+};
+
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && sb && currentUser){
+    pullCloud(false);
+  }
+});
+
+(async function init(){
+  render();
+  if(!sb){
+    setSyncStatus('로컬 전용 (Supabase 키 미설정)');
+    return;
+  }
+  const { data } = await sb.auth.getSession();
+  if(data && data.session && data.session.user){
+    currentUser = data.session.user;
+    $('auth-gate').classList.remove('on');
+    await pullCloud(true);
+  } else {
+    $('auth-gate').classList.add('on');
+  }
+  sb.auth.onAuthStateChange((_ev, session) => {
+    currentUser = session ? session.user : null;
+    if(currentUser){
+      $('auth-gate').classList.remove('on');
+    } else {
+      $('auth-gate').classList.add('on');
+      setSyncStatus('로그아웃됨');
+    }
+  });
+})();
+</script>
+</body>
+</html>
